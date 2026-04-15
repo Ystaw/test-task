@@ -3,7 +3,7 @@ import {
     createProject,
     getProjects,
     getProjectById,
-    updateProject,
+    updateProject, getProjectChanges,
 } from '../controllers/project.controller'
 import {authMiddleware} from "../middleware/auth.middleware";
 
@@ -16,5 +16,6 @@ router.post('/', createProject)
 router.get('/', getProjects)
 router.get('/:id', getProjectById)
 router.put('/:id', updateProject)
+router.get('/:id/changes', getProjectChanges)
 
 export default router

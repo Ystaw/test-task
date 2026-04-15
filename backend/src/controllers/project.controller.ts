@@ -53,25 +53,91 @@ export const getProjectById = async (req: Request, res: Response) => {
 }
 
 export const updateProject = async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params
+        const { name, description, status } = req.body
+
+        const project = await prisma.project.findUnique({
+            where: { id: Number(id) },
+        })
+
+        if (!project) {
+            return res.status(404).json({ message: 'Project not found' })
+        }
+
+        if (project.status === 'completed') {
+            return res.status(400).json({ message: 'Project is completed' })
+        }
+
+        type ChangeInput = {
+            fieldName: string
+            oldValue: string
+            newValue: string
+        }
+
+        const changes: ChangeInput[] = []
+
+        if (name && name !== project.name) {
+            changes.push({
+                fieldName: 'name',
+                oldValue: project.name,
+                newValue: name,
+            })
+        }
+
+        if (description && description !== project.description) {
+            changes.push({
+                fieldName: 'description',
+                oldValue: project.description,
+                newValue: description,
+            })
+        }
+
+        if (status && status !== project.status) {
+            changes.push({
+                fieldName: 'status',
+                oldValue: project.status,
+                newValue: status,
+            })
+        }
+
+        const updatedProject = await prisma.$transaction(async (tx) => {
+            const updated = await tx.project.update({
+                where: { id: Number(id) },
+                data: {
+                    name,
+                    description,
+                    status,
+                },
+            })
+
+            if (changes.length > 0) {
+                await tx.projectChangeLog.createMany({
+                    data: changes.map((c) => ({
+                        projectId: Number(id),
+                        fieldName: c.fieldName,
+                        oldValue: c.oldValue,
+                        newValue: c.newValue,
+                    })),
+                })
+            }
+
+            return updated
+        })
+
+        res.json(updatedProject)
+    } catch (error) {
+        res.status(500).json({ message: 'Server error' })
+    }
+}
+
+export const getProjectChanges = async (req: Request, res: Response) => {
     const { id } = req.params
-    const { name, description, status } = req.body
 
-    const project = await prisma.project.findUnique({
-        where: { id: Number(id) },
+    const changes = await prisma.projectChangeLog.findMany({
+        where: { projectId: Number(id) },
+        orderBy: { changedAt: 'desc' },
     })
 
-    if (!project) {
-        return res.status(404).json({ message: 'Not found' })
-    }
-
-    if (project.status === 'completed') {
-        return res.status(400).json({ message: 'Project is completed' })
-    }
-
-    const updated = await prisma.project.update({
-        where: { id: Number(id) },
-        data: { name, description, status },
-    })
-
-    res.json(updated)
+    res.json(changes)
 }
