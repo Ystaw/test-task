@@ -7,6 +7,12 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum ProjectStatus {
+  planned
+  active
+  completed
+}
+
 model User {
   id        Int              @id @default(autoincrement())
   email     String           @unique
@@ -17,10 +23,10 @@ model User {
 }
 
 model Project {
-  id          Int    @id @default(autoincrement())
+  id          Int           @id @default(autoincrement())
   name        String
   description String
-  status      String
+  status      ProjectStatus
   userId      Int
 
   user     User               @relation(fields: [userId], references: [id])

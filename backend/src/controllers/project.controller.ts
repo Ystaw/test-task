@@ -1,5 +1,6 @@
 import { Request, Response } from 'express'
 import prisma from '../lib/prisma'
+import { ProjectStatus } from '@prisma/client'
 
 export const createProject = async (req: Request, res: Response) => {
     try {
@@ -12,7 +13,7 @@ export const createProject = async (req: Request, res: Response) => {
             data: {
                 name,
                 description,
-                status: 'planned',
+                status: ProjectStatus.planned,
                 userId,
             },
         })
@@ -24,38 +25,55 @@ export const createProject = async (req: Request, res: Response) => {
 }
 
 export const getProjects = async (req: Request, res: Response) => {
-    // @ts-ignore
-    const userId = req.user.userId
+    try {
+        // @ts-ignore
+        const userId = req.user.userId
 
-    const projects = await prisma.project.findMany({
-        where: { userId },
-        include: {
-            comments: true,
-            changes: true,
-        },
-    })
+        const projects = await prisma.project.findMany({
+            where: { userId },
+            include: {
+                comments: true,
+                changes: true,
+            },
+        })
 
-    res.json(projects)
+        res.json(projects)
+    } catch (error) {
+        res.status(500).json({ message: 'Server error' })
+    }
 }
 
 export const getProjectById = async (req: Request, res: Response) => {
-    const { id } = req.params
+    try {
+        const { id } = req.params
 
-    const project = await prisma.project.findUnique({
-        where: { id: Number(id) },
-        include: {
-            comments: true,
-            changes: true,
-        },
-    })
+        const project = await prisma.project.findUnique({
+            where: { id: Number(id) },
+            include: {
+                comments: true,
+                changes: true,
+            },
+        })
 
-    res.json(project)
+        if (!project) {
+            return res.status(404).json({ message: 'Project not found' })
+        }
+
+        res.json(project)
+    } catch (error) {
+        res.status(500).json({ message: 'Server error' })
+    }
 }
 
 export const updateProject = async (req: Request, res: Response) => {
     try {
         const { id } = req.params
-        const { name, description, status } = req.body
+
+        const { name, description, status } = req.body as {
+            name?: string
+            description?: string
+            status?: ProjectStatus
+        }
 
         const project = await prisma.project.findUnique({
             where: { id: Number(id) },
@@ -65,7 +83,7 @@ export const updateProject = async (req: Request, res: Response) => {
             return res.status(404).json({ message: 'Project not found' })
         }
 
-        if (project.status === 'completed') {
+        if (project.status === ProjectStatus.completed) {
             return res.status(400).json({ message: 'Project is completed' })
         }
 
@@ -102,13 +120,15 @@ export const updateProject = async (req: Request, res: Response) => {
         }
 
         const updatedProject = await prisma.$transaction(async (tx) => {
+            const data: any = {}
+
+            if (name !== undefined) data.name = name
+            if (description !== undefined) data.description = description
+            if (status !== undefined) data.status = status
+
             const updated = await tx.project.update({
                 where: { id: Number(id) },
-                data: {
-                    name,
-                    description,
-                    status,
-                },
+                data,
             })
 
             if (changes.length > 0) {
@@ -132,12 +152,16 @@ export const updateProject = async (req: Request, res: Response) => {
 }
 
 export const getProjectChanges = async (req: Request, res: Response) => {
-    const { id } = req.params
+    try {
+        const { id } = req.params
 
-    const changes = await prisma.projectChangeLog.findMany({
-        where: { projectId: Number(id) },
-        orderBy: { changedAt: 'desc' },
-    })
+        const changes = await prisma.projectChangeLog.findMany({
+            where: { projectId: Number(id) },
+            orderBy: { changedAt: 'desc' },
+        })
 
-    res.json(changes)
+        res.json(changes)
+    } catch (error) {
+        res.status(500).json({ message: 'Server error' })
+    }
 }
