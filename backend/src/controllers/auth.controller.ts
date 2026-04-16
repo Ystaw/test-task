@@ -7,6 +7,14 @@ export const register = async (req: Request, res: Response) => {
     try {
         const { email, password } = req.body
 
+        if (!email || !password) {
+            return res.status(400).json({ message: 'Email and password are required' })
+        }
+
+        if (password.length < 6) {
+            return res.status(400).json({ message: 'Password must be at least 6 characters' })
+        }
+
         const existingUser = await prisma.user.findUnique({
             where: { email },
         })
@@ -26,15 +34,19 @@ export const register = async (req: Request, res: Response) => {
 
         const token = generateToken(user.id)
 
-        res.json({ user, token })
+        return res.status(201).json({ user, token })
     } catch (error) {
-        res.status(500).json({ message: 'Server error' })
+        return res.status(500).json({ message: 'Server error' })
     }
 }
 
 export const login = async (req: Request, res: Response) => {
     try {
         const { email, password } = req.body
+
+        if (!email || !password) {
+            return res.status(400).json({ message: 'Email and password are required' })
+        }
 
         const user = await prisma.user.findUnique({
             where: { email },
@@ -52,8 +64,8 @@ export const login = async (req: Request, res: Response) => {
 
         const token = generateToken(user.id)
 
-        res.json({ user, token })
+        return res.status(200).json({ user, token })
     } catch (error) {
-        res.status(500).json({ message: 'Server error' })
+        return res.status(500).json({ message: 'Server error' })
     }
 }
