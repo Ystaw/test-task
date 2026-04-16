@@ -209,36 +209,42 @@ export default function ProjectDetailsPage() {
                 </h2>
 
                 <div className="space-y-3">
-                    {comments.map((c: any) => (
-                        <div
-                            key={c.id}
-                            className="border border-gray-100 rounded-lg p-3 flex justify-between"
-                        >
-                            <div>
-                                <div className="flex items-center gap-3">
-                                    <p className="text-xs text-gray-500">
-                                        {c.user?.email}
-                                    </p>
+                    {comments.length === 0 ? (
+                        <p className="text-sm text-gray-400 text-center py-4">
+                            Комментариев пока нет
+                        </p>
+                    ) : (
+                        comments.map((c: any) => (
+                            <div
+                                key={c.id}
+                                className="border border-gray-100 rounded-lg p-3 flex justify-between"
+                            >
+                                <div>
+                                    <div className="flex items-center gap-3">
+                                        <p className="text-xs text-gray-500">
+                                            {c.user?.email}
+                                        </p>
 
-                                    <p className="text-xs text-gray-400">
-                                        {new Date(c.createdAt).toLocaleString('ru-RU')}
+                                        <p className="text-xs text-gray-400">
+                                            {new Date(c.createdAt).toLocaleString('ru-RU')}
+                                        </p>
+                                    </div>
+
+                                    <p className="text-gray-800">
+                                        {c.content}
                                     </p>
                                 </div>
 
-                                <p className="text-gray-800">
-                                    {c.content}
-                                </p>
+                                <button
+                                    onClick={() => handleDeleteComment(c.id)}
+                                    className="flex items-center gap-1 text-red-500 text-sm px-2 py-1 rounded-md
+                    hover:bg-red-50 hover:text-red-600 transition"
+                                >
+                                    удалить
+                                </button>
                             </div>
-
-                            <button
-                                onClick={() => handleDeleteComment(c.id)}
-                                className="flex items-center gap-1 text-red-500 text-sm px-2 py-1 rounded-md
-               hover:bg-red-50 hover:text-red-600 transition"
-                            >
-                                удалить
-                            </button>
-                        </div>
-                    ))}
+                        ))
+                    )}
                 </div>
 
                 <div className="mt-4 flex gap-2">

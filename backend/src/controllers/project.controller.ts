@@ -6,16 +6,16 @@ export const createProject = async (req: Request, res: Response) => {
     try {
         const { name, description } = req.body
 
+        // @ts-ignore
+        const userId = req.user.userId
+
         if (!name || !name.trim()) {
             return res.status(400).json({ message: 'Name is required' })
         }
 
-        // @ts-ignore
-        const userId = req.user.userId
-
         const project = await prisma.project.create({
             data: {
-                name,
+                name: name.trim(),
                 description,
                 status: ProjectStatus.planned,
                 userId,
@@ -24,7 +24,7 @@ export const createProject = async (req: Request, res: Response) => {
 
         return res.status(201).json(project)
     } catch (error) {
-        res.status(500).json({ message: 'Server error' })
+        return res.status(500).json({ message: 'Server error' })
     }
 }
 
@@ -41,15 +41,18 @@ export const getProjects = async (req: Request, res: Response) => {
             },
         })
 
-        res.json(projects)
+        return res.status(200).json(projects)
     } catch (error) {
-        res.status(500).json({ message: 'Server error' })
+        return res.status(500).json({ message: 'Server error' })
     }
 }
 
 export const getProjectById = async (req: Request, res: Response) => {
     try {
         const { id } = req.params
+
+        // @ts-ignore
+        const userId = req.user.userId
 
         const project = await prisma.project.findUnique({
             where: { id: Number(id) },
@@ -63,9 +66,13 @@ export const getProjectById = async (req: Request, res: Response) => {
             return res.status(404).json({ message: 'Project not found' })
         }
 
-        res.json(project)
+        if (project.userId !== userId) {
+            return res.status(403).json({ message: 'Forbidden' })
+        }
+
+        return res.status(200).json(project)
     } catch (error) {
-        res.status(500).json({ message: 'Server error' })
+        return res.status(500).json({ message: 'Server error' })
     }
 }
 
@@ -79,9 +86,8 @@ export const updateProject = async (req: Request, res: Response) => {
             status?: ProjectStatus
         }
 
-        if (!name && !description && !status) {
-            return res.status(400).json({ message: 'No fields to update' })
-        }
+        // @ts-ignore
+        const userId = req.user.userId
 
         const project = await prisma.project.findUnique({
             where: { id: Number(id) },
@@ -91,8 +97,20 @@ export const updateProject = async (req: Request, res: Response) => {
             return res.status(404).json({ message: 'Project not found' })
         }
 
+        if (project.userId !== userId) {
+            return res.status(403).json({ message: 'Forbidden' })
+        }
+
         if (project.status === ProjectStatus.completed) {
             return res.status(400).json({ message: 'Project is completed' })
+        }
+
+        if (!name && !description && !status) {
+            return res.status(400).json({ message: 'No fields to update' })
+        }
+
+        if (name !== undefined && !name.trim()) {
+            return res.status(400).json({ message: 'Name cannot be empty' })
         }
 
         type ChangeInput = {
@@ -130,7 +148,7 @@ export const updateProject = async (req: Request, res: Response) => {
         const updatedProject = await prisma.$transaction(async (tx) => {
             const data: any = {}
 
-            if (name !== undefined) data.name = name
+            if (name !== undefined) data.name = name.trim()
             if (description !== undefined) data.description = description
             if (status !== undefined) data.status = status
 
@@ -153,15 +171,18 @@ export const updateProject = async (req: Request, res: Response) => {
             return updated
         })
 
-        res.json(updatedProject)
+        return res.status(200).json(updatedProject)
     } catch (error) {
-        res.status(500).json({ message: 'Server error' })
+        return res.status(500).json({ message: 'Server error' })
     }
 }
 
 export const deleteProject = async (req: Request, res: Response) => {
     try {
         const { id } = req.params
+
+        // @ts-ignore
+        const userId = req.user.userId
 
         const project = await prisma.project.findUnique({
             where: { id: Number(id) },
@@ -171,13 +192,17 @@ export const deleteProject = async (req: Request, res: Response) => {
             return res.status(404).json({ message: 'Project not found' })
         }
 
+        if (project.userId !== userId) {
+            return res.status(403).json({ message: 'Forbidden' })
+        }
+
         await prisma.project.delete({
             where: { id: Number(id) },
         })
 
         return res.sendStatus(204)
     } catch (error) {
-        res.status(500).json({ message: 'Server error' })
+        return res.status(500).json({ message: 'Server error' })
     }
 }
 
@@ -185,13 +210,28 @@ export const getProjectChanges = async (req: Request, res: Response) => {
     try {
         const { id } = req.params
 
+        // @ts-ignore
+        const userId = req.user.userId
+
+        const project = await prisma.project.findUnique({
+            where: { id: Number(id) },
+        })
+
+        if (!project) {
+            return res.status(404).json({ message: 'Project not found' })
+        }
+
+        if (project.userId !== userId) {
+            return res.status(403).json({ message: 'Forbidden' })
+        }
+
         const changes = await prisma.projectChangeLog.findMany({
             where: { projectId: Number(id) },
             orderBy: { changedAt: 'desc' },
         })
 
-        res.json(changes)
+        return res.status(200).json(changes)
     } catch (error) {
-        res.status(500).json({ message: 'Server error' })
+        return res.status(500).json({ message: 'Server error' })
     }
 }

@@ -14,6 +14,9 @@ export const addComment = async (req: Request, res: Response) => {
                 userId,
                 content,
             },
+            include: {
+                user: true,
+            },
         })
 
         res.json(comment)

@@ -1,6 +1,14 @@
 import React from 'react'
 
 export default function ChangeLog({ changes }: any) {
+    if (!changes.length) {
+        return (
+            <p className="text-sm text-gray-400 text-center py-3">
+                История изменений отсутствует
+            </p>
+        )
+    }
+
     return (
         <div className="space-y-2">
             {changes.map((c: any) => (
