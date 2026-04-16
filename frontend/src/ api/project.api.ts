@@ -23,6 +23,11 @@ export const updateProject = async (id: number, data: any) => {
     return res.data
 }
 
+export const deleteProject = async (id: number) => {
+    const res = await api.delete(`/projects/${id}`)
+    return res.data
+}
+
 export const getProjectChanges = async (id: number) => {
     const res = await api.get(`/projects/${id}/changes`)
     return res.data

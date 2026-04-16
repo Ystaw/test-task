@@ -6,6 +6,10 @@ export const createProject = async (req: Request, res: Response) => {
     try {
         const { name, description } = req.body
 
+        if (!name || !name.trim()) {
+            return res.status(400).json({ message: 'Name is required' })
+        }
+
         // @ts-ignore
         const userId = req.user.userId
 
@@ -18,7 +22,7 @@ export const createProject = async (req: Request, res: Response) => {
             },
         })
 
-        res.json(project)
+        return res.status(201).json(project)
     } catch (error) {
         res.status(500).json({ message: 'Server error' })
     }
@@ -73,6 +77,10 @@ export const updateProject = async (req: Request, res: Response) => {
             name?: string
             description?: string
             status?: ProjectStatus
+        }
+
+        if (!name && !description && !status) {
+            return res.status(400).json({ message: 'No fields to update' })
         }
 
         const project = await prisma.project.findUnique({
@@ -146,6 +154,28 @@ export const updateProject = async (req: Request, res: Response) => {
         })
 
         res.json(updatedProject)
+    } catch (error) {
+        res.status(500).json({ message: 'Server error' })
+    }
+}
+
+export const deleteProject = async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params
+
+        const project = await prisma.project.findUnique({
+            where: { id: Number(id) },
+        })
+
+        if (!project) {
+            return res.status(404).json({ message: 'Project not found' })
+        }
+
+        await prisma.project.delete({
+            where: { id: Number(id) },
+        })
+
+        return res.sendStatus(204)
     } catch (error) {
         res.status(500).json({ message: 'Server error' })
     }
