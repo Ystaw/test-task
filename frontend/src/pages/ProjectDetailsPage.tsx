@@ -90,7 +90,7 @@ export default function ProjectDetailsPage() {
     const navigate = useNavigate()
 
     const handleDeleteProject = async () => {
-        const confirmDelete = window.confirm("Удалить проект? Это действие нельзя отменить.")
+        const confirmDelete = window.confirm("Удалить проект?")
 
         if (!confirmDelete) return
 
@@ -184,12 +184,14 @@ export default function ProjectDetailsPage() {
                                 </p>
                             )}
 
-                            <button
-                                onClick={handleDeleteProject}
-                                className="bg-red-50 text-red-600 px-3 py-1.5 rounded hover:bg-red-100 transition"
-                            >
-                                Удалить
-                            </button>
+                            {!isLocked && (
+                                <button
+                                    onClick={handleDeleteProject}
+                                    className="bg-red-50 text-red-600 px-3 py-1.5 rounded hover:bg-red-100 transition"
+                                >
+                                    Удалить
+                                </button>
+                            )}
                         </div>
                     </>
                 )}
